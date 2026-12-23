@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For You ♡</title>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+    width:100%;
+    height:100vh;
+    overflow:hidden;
+    background:#080609;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+canvas {
+    width:100%;
+    height:100%;
+    display:block;
+    image-rendering:pixelated;
+}
+</style>
+</head>
+
+<body>
+<canvas id="screen"></canvas>
+
+<script>
+const screen = document.getElementById("screen");
+const ctx = screen.getContext("2d");
+
+const W = 360;
+const H = 540;
+
+const art = document.createElement("canvas");
+art.width = W;
+art.height = H;
+
+const g = art.getContext("2d");
+
+let time = 0;
+let flowers = [];
+let particles = [];
+let dust = [];
+
+const rand = (a,b) => a + Math.random()*(b-a);
+
+function rectangle(x,y,w,h,color) {
+    g.fillStyle=color;
+    g.fillRect(Math.round(x),Math.round(y),w,h);
+}
+
+function polygon(points,color) {
+    g.fillStyle=color;
+    g.beginPath();
+    g.moveTo(points[0][0],points[0][1]);
+    points.slice(1).forEach(p=>g.lineTo(p[0],p[1]));
+    g.closePath();
+    g.fill();
+}
+
+// Flowers arrangement
+function setupFlowers() {
+    flowers = [];
+
+    const positions = [
+        [105,166,1.0],
+        [140,130,1.05],
+        [177,111,1.1],
+        [211,132,1.0],
+        [244,165,1.05],
+        [82,203,.9],
+        [117,208,1.1],
+        [155,184,1.0],
+        [190,194,1.05],
+        [225,207,1.0],
+        [266,207,.85],
+        [137,244,.9],
+        [177,239,1.05],
+        [216,246,.95],
+        [246,245,.8],
+        [98,245,.8]
+    ];
+
+    positions.forEach((p,i)=>{
+        flowers.push({
+            x:p[0],
+            y:p[1],
+            size:p[2],
+            phase:rand(0,6),
+            speed:rand(.008,.016),
+            color:i%4
+        });
+    });
+}
+
+// Pixel tulip
+function tulip(f) {
+    let sway=Math.sin(time*f.speed+f.phase)*2;
+    let x=f.x+sway;
+    let y=f.y;
+    let s=f.size;
+
+    g.save();
+    g.translate(x,y);
+    g.scale(s,s);
+
+    const palettes=[
+        ["#70283f","#a83e5e","#d66b86","#f4a4b6","#ffd2d9"],
+        ["#87304c","#bd4c6b","#e47c98","#f8b2c2","#ffe0e5"],
+        ["#68263c","#9e3858","#d45b7b","#ed91a7","#ffd0d9"],
+        ["#943b58","#c65b78","#ee92a8","#ffd0d9","#fff0ed"]
+    ];
+
+    const colors=palettes[f.color];
+
+    // Flower shadow
+    rectangle(-14,-8,30,13,"#44202d");
+
+    // Back petals
+    polygon([
+        [-15,-12],[-18,-32],[-12,-49],
+        [-4,-35],[0,-10]
+    ],colors[0]);
+
+    polygon([
+        [3,-10],[5,-37],[13,-48],
+        [20,-30],[16,-10]
+    ],colors[0]);
+
+    // Main petals
+    polygon([
+        [-14,-8],[-21,-24],[-19,-43],
+        [-12,-57],[-3,-45],[-2,-13]
+    ],colors[1]);
+
+    polygon([
+        [-4,-12],[-8,-39],[-3,-59],
+        [5,-69],[12,-45],[9,-12]
+    ],colors[3]);
+
+    polygon([
+        [5,-12],[8,-40],[17,-58],
+        [23,-42],[21,-18],[15,-8]
+    ],colors[2]);
+
+    // Inner petals
+    polygon([
+        [-8,-22],[-6,-44],[0,-59],
+        [6,-50],[5,-21]
+    ],colors[4]);
+
+    polygon([
+        [5,-20],[11,-45],[16,-54],
+        [18,-29],[14,-13]
+    ],colors[3]);
+
+    // Petal shading
+    rectangle(-17,-33,4,14,colors[0]);
+    rectangle(-12,-46,4,13,colors[2]);
+    rectangle(-2,-52,4,14,"#ffd1d9");
+    rectangle(7,-47,4,15,colors[4]);
+    rectangle(16,-39,4,12,colors[1]);
+
+    // Fine pixel highlights
+    rectangle(-11,-40,3,4,"#ffdce0");
+    rectangle(0,-57,3,4,"#fff0ed");
+    rectangle(10,-51,3,4,"#ffe0e4");
+
+    // Base of flower
+    rectangle(-12,-13,27,8,"#a6405b");
+
+    // Sepals
+    polygon([
+        [-14,-10],[-8,-19],[0,-11],
+        [7,-20],[15,-10],[4,-4]
+    ],"#547448");
+
+    // Stem
+    rectangle(-1,-3,4,67,"#345e3b");
+    rectangle(2,0,2,61,"#62844b");
+
+    g.restore();
+}
+
+// Detailed leaves
+function leaf(x,y,flip=1) {
+    g.save();
+    g.translate(x,y);
+    g.scale(flip,1);
+
+    polygon([
+        [0,0],[9,-19],[24,-28],
+        [20,-12],[7,2]
+    ],"#345b39");
+
+    polygon([
+        [4,-3],[12,-18],[22,-24],
+        [16,-12],[7,0]
+    ],"#658a4f");
+
+    rectangle(5,-6,13,-2,"#8aa66a");
+
+    g.restore();
+}
+
+// Paper wrapping
+function wrapper() {
+
+    // Outer silhouette
+    polygon([
+        [67,248],[82,254],[103,276],
+        [129,310],[153,342],[181,345],
+        [211,311],[240,274],[275,245],
+        [289,248],[271,310],[249,375],
+        [228,438],[180,456],[130,436],
+        [105,371],[83,309]
+    ],"#8f785c");
+
+    // Main paper
+    polygon([
+        [80,251],[110,266],[141,302],
+        [175,341],[211,305],[250,263],
+        [279,246],[263,317],[241,387],
+        [214,441],[174,452],[134,429],
+        [106,362]
+    ],"#d3bd96");
+
+    // Paper highlights
+    polygon([
+        [80,252],[110,267],[142,306],
+        [128,357],[106,306]
+    ],"#ead7b2");
+
+    polygon([
+        [279,246],[250,263],[211,305],
+        [229,357],[256,305]
+    ],"#b69a75");
+
+    // Fold details
+    polygon([
+        [106,267],[142,304],[175,342],
+        [157,348],[126,315]
+    ],"#f1dfbb");
+
+    polygon([
+        [250,263],[211,305],[181,342],
+        [201,347],[235,315]
+    ],"#9d8262");
+
+    // Paper texture
+    for(let i=0;i<28;i++){
+        let x=rand(108,253);
+        let y=rand(300,419);
+        rectangle(x,y,rand(2,5),2,"#c2a77e");
+    }
+
+    // Lower paper point
+    polygon([
+        [132,409],[180,444],[228,409],
+        [204,481],[181,495],[153,479]
+    ],"#cbb18a");
+
+    polygon([
+        [132,409],[180,444],[153,479]
+    ],"#f0dfbd");
+
+    polygon([
+        [228,409],[180,444],[204,481]
+    ],"#a98d6a");
+}
+
+// Ribbon
+function ribbon() {
+
+    // Ribbon tails
+    polygon([
+        [159,425],[135,459],[119,493],
+        [143,482],[164,447]
+    ],"#d66c8c");
+
+    polygon([
+        [199,425],[225,458],[239,492],
+        [215,481],[195,446]
+    ],"#c65377");
+
+    // Tail highlights
+    polygon([
+        [135,461],[124,487],[139,475],[154,449]
+    ],"#f5a7ba");
+
+    // Left loop
+    polygon([
+        [177,421],[153,403],[128,407],
+        [125,420],[143,431],[169,432]
+    ],"#e58ba7");
+
+    polygon([
+        [127,412],[150,410],[166,425],
+        [142,425]
+    ],"#f8b6c7");
+
+    // Right loop
+    polygon([
+        [181,421],[205,402],[231,407],
+        [236,421],[215,432],[190,432]
+    ],"#c95c7d");
+
+    polygon([
+        [229,412],[205,409],[189,425],
+        [214,425]
+    ],"#f09ab2");
+
+    // Knot
+    rectangle(168,414,26,25,"#bc496b");
+    rectangle(172,414,18,20,"#ed91aa");
+    rectangle(176,415,5,16,"#ffd0d9");
+
+    // Knot shadow
+    rectangle(166,435,29,4,"#84344f");
+}
+
+// Background
+function background() {
+
+    let bg=g.createRadialGradient(180,235,10,180,270,340);
+
+    bg.addColorStop(0,"#32251f");
+    bg.addColorStop(.35,"#171116");
+    bg.addColorStop(1,"#050408");
+
+    g.fillStyle=bg;
+    g.fillRect(0,0,W,H);
+
+    // Light rays
+    g.save();
+    g.globalAlpha=.09;
+
+    polygon([
+        [30,0],[52,0],[170,390],[138,390]
+    ],"#ffd49a");
+
+    polygon([
+        [245,0],[265,0],[192,300],[173,300]
+    ],"#ffe2b0");
+
+    g.restore();
+
+    // Soft distant light
+    let glow=g.createRadialGradient(180,185,2,180,185,150);
+    glow.addColorStop(0,"rgba(255,190,150,.12)");
+    glow.addColorStop(1,"rgba(255,190,150,0)");
+
+    g.fillStyle=glow;
+    g.fillRect(0,0,W,H);
+}
+
+// Particles
+function setupParticles() {
+
+    particles=[];
+    dust=[];
+
+    for(let i=0;i<50;i++){
+        particles.push({
+            x:rand(0,W),
+            y:rand(0,H),
+            speed:rand(.35,1),
+            drift:rand(0,6),
+            size:rand(2,5),
+            rotation:rand(0,6)
+        });
+    }
+
+    for(let i=0;i<90;i++){
+        dust.push({
+            x:rand(0,W),
+            y:rand(0,H),
+            phase:rand(0,6),
+            size:rand(1,2)
+        });
+    }
+}
+
+function animateParticles() {
+
+    particles.forEach(p=>{
+
+        p.y+=p.speed;
+        p.x+=Math.sin(time*.025+p.drift)*.5;
+
+        if(p.y>H){
+            p.y=-10;
+            p.x=rand(0,W);
+        }
+
+        g.save();
+        g.translate(p.x,p.y);
+        g.rotate(p.rotation+time*.01);
+
+        rectangle(-p.size/2,0,p.size,p.size*1.8,"#df8ba4");
+        rectangle(-1,0,2,p.size,"#ffc0d0");
+
+        g.restore();
+    });
+
+    dust.forEach(d=>{
+
+        let a=.2+.7*(.5+.5*Math.sin(time*.045+d.phase));
+
+        g.globalAlpha=a;
+        rectangle(d.x,d.y,d.size,d.size,"#ffe1a9");
+    });
+
+    g.globalAlpha=1;
+}
+
+// Main
+function draw() {
+
+    time++;
+
+    background();
+
+    // Leaves behind flowers
+    leaf(112,245,-1);
+    leaf(144,261,1);
+    leaf(180,262,-1);
+    leaf(211,255,1);
+    leaf(240,263,-1);
+    leaf(125,291,1);
+    leaf(225,293,-1);
+
+    // Flowers
+    flowers.forEach(f=>tulip(f));
+
+    // Wrapper and ribbon
+    wrapper();
+    ribbon();
+
+    // Particles in front
+    animateParticles();
+
+    // Ground shadow
+    g.globalAlpha=.2;
+    g.fillStyle="#000";
+    g.beginPath();
+    g.ellipse(180,500,105,9,0,0,Math.PI*2);
+    g.fill();
+    g.globalAlpha=1;
+}
+
+function resize() {
+    screen.width=innerWidth;
+    screen.height=innerHeight;
+}
+
+function loop() {
+
+    time++;
+    draw();
+
+    ctx.clearRect(0,0,screen.width,screen.height);
+
+    let scale=Math.min(
+        screen.width/W,
+        screen.height/H
+    )*1.15;
+
+    ctx.imageSmoothingEnabled=false;
+
+    ctx.drawImage(
+        art,
+        (screen.width-W*scale)/2,
+        (screen.height-H*scale)/2,
+        W*scale,
+        H*scale
+    );
+
+    requestAnimationFrame(loop);
+}
+
+setupFlowers();
+setupParticles();
+resize();
+
+window.addEventListener("resize",resize);
+
+loop();
+</script>
+</body>
+</html>
